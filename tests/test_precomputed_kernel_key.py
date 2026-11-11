@@ -539,7 +539,7 @@ class TestSdscPrecomputedKey(unittest.TestCase):
             ),
         ):
             got = async_compile_mod.SpyreAsyncCompile._kernel_cache_key(
-                MagicMock(), "k", [], 0, False, "", "pkey|fp"
+                MagicMock(), "k", [], 0, False, "", False, "pkey|fp"
             )
         self.assertIsNone(got)
 
@@ -638,6 +638,7 @@ class TestEmittedSdscCall(unittest.TestCase):
                                 passed_pool,
                                 spyre_config.backend_loop_unroll,
                                 spyre_config.ktir_device_mlir,
+                                spyre_config.dump_symbols,
                                 stored,
                             )
                         self.assertEqual(got, expected)
