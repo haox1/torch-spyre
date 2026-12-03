@@ -150,7 +150,7 @@ def test_bundle_cache_key_includes_resolved_device_mlir():
 
 
 def test_bundle_cache_key_includes_emit_hostsen_lib():
-    """A kernel compiled without host.so is not reused by a run that needs it."""
+    """A device build is not reused by a run that needs the hostsen build."""
     with (
         patch.object(
             kernel_cache, "_get_backend_compiler_version", return_value="test"
@@ -167,7 +167,7 @@ def test_bundle_cache_key_includes_emit_hostsen_lib():
 
 
 @pytest.mark.parametrize("emit", [False, True])
-def test_backend_compiler_passes_emit_hostsen_lib_only_when_asked(tmp_path, emit):
+def test_backend_compiler_selects_hostsen_pipeline_only_when_asked(tmp_path, emit):
     code_dir = tmp_path / "spyreCodeDir"
     code_dir.mkdir()
     (code_dir / "spyrecode.json").write_text("{}")
@@ -179,10 +179,10 @@ def test_backend_compiler_passes_emit_hostsen_lib_only_when_asked(tmp_path, emit
             "kernel", str(tmp_path), {}, True, "", 60.0, emit
         )
     args = run.call_args.args[0]
-    assert ("--kEmitHostsenLib" in args) is emit
-    if emit:
-        # An option of dbo-opt, so before the pipeline and the input file.
-        assert args.index("--kEmitHostsenLib") < args.index("-kEmitSpyreCode")
+    # The hostsen pipeline replaces the device one; it is not added to it.
+    assert ("-kEmitSpyreHostCode" in args) is emit
+    assert ("-kEmitSpyreCode" in args) is not emit
+    assert "--kEmitHostsenLib" not in args
 
 
 @pytest.mark.parametrize("unroll", [False, True])

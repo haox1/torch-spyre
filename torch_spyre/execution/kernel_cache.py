@@ -302,8 +302,9 @@ def _key_context(
         f"loop_unroll:{int(backend_loop_unroll)}",
         f"ktir_device_mlir:{ktir_device_mlir}",
     ]
-    # A kernel compiled without host.so must not be served to a run that needs
-    # it. Added only when on, so the keys of every existing cache entry (and of
+    # A kernel compiled for the device (-kEmitSpyreCode) must not be served to a
+    # run that needs the hostsen build (-kEmitSpyreHostCode), nor the reverse.
+    # Added only when on, so the keys of every existing cache entry (and of
     # every run that does not ask for it) are unchanged.
     if emit_hostsen_lib:
         fields.append("emit_hostsen_lib:1")
@@ -370,9 +371,10 @@ def compute_specs_hash(
                              Defaults to the active Spyre config.
         ktir_device_mlir: Resolved device override passed to the backend compiler.
                           Defaults to the active Spyre config.
-        emit_hostsen_lib: Whether the backend compiler is asked to also write
-                          ``host.so`` (``--kEmitHostsenLib``).  Defaults to the
-                          active Spyre config's ``dump_symbols``.
+        emit_hostsen_lib: Whether the backend compiler is run with the hostsen
+                          pipeline (``-kEmitSpyreHostCode``) in place of the
+                          device one.  Defaults to the active Spyre config's
+                          ``dump_symbols``.
         register:    Record the key in the process-global registry (codegen
                      precomputation passes False: no kernel is loaded there).
     """

@@ -372,10 +372,11 @@ frontend_only: bool = os.getenv("TORCH_SPYRE_FRONTEND_ONLY", "0").lower() in (
     "yes",
 )
 
-# Debugging aid: when a kernel's host compute runs at launch time, write the
-# value of every symbol (``ID=VALUE`` lines) as ``symbols.txt`` next to each
-# ``host.so`` under the kernel's spyreCodeDir, so the kernel can be replayed
-# on hostsen/senulator with the real addresses.  Off by default.
+# Debugging aid: compile with the hostsen pipeline (dbo-opt
+# -kEmitSpyreHostCode, HCC in place of DCC) and, when a kernel's host compute
+# runs at launch time, write the value of every symbol (``ID=VALUE`` lines) as
+# ``symbols.txt`` under the kernel's spyreCodeDir, so the kernel can be
+# replayed on hostsen/senulator with the real addresses.  Off by default.
 dump_symbols: bool = os.getenv("TORCH_SPYRE_DUMP_SYMBOLS", "0").lower() in (
     "1",
     "true",

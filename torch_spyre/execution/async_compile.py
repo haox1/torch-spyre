@@ -260,8 +260,10 @@ def _run_backend_compiler(
     ``timeout`` is likewise resolved in the parent (``_backend_compile_timeout``)
     so a runtime config change reaches pool workers too.
     ``emit_hostsen_lib`` is likewise the parent's resolved ``dump_symbols``: it
-    adds ``--kEmitHostsenLib`` so dbo-opt also writes ``spyreCodeDir/host.so``,
-    the library the symbol dump is written next to.
+    selects the ``-kEmitSpyreHostCode`` pipeline in place of ``-kEmitSpyreCode``,
+    so the programs are compiled by HCC for the host (hostsen) instead of by DCC
+    for the device. The two produce different artifacts, so the flag is part of
+    the cache key.
     """
     _check_backend_compiler_on_path()
 
@@ -275,13 +277,11 @@ def _run_backend_compiler(
     # Always pass the resolved value, including the default, so compilation
     # matches the cache key instead of depending on dbo-opt's own default.
     cmd.append(f"--enable-loop-unroll={int(backend_loop_unroll)}")
-    # Only on request: it needs a dbo-opt that has the option, and it makes the
-    # compile also run HCC for every program.
-    if emit_hostsen_lib:
-        cmd.append("--kEmitHostsenLib")
+    # Only on request: it needs a dbo-opt that has -kEmitSpyreHostCode, and it
+    # compiles every program with HCC in place of DCC.
     cmd += [
         f"--export-dir={compile_dir}",
-        "-kEmitSpyreCode",
+        "-kEmitSpyreHostCode" if emit_hostsen_lib else "-kEmitSpyreCode",
         os.path.join(compile_dir, "bundle.mlir"),
     ]
 
@@ -652,9 +652,9 @@ class SpyreAsyncCompile(AsyncCompile):
         # config snapshot, including overrides made with config.patch.
         backend_loop_unroll = _spyre_config.backend_loop_unroll
         ktir_device_mlir = _spyre_config.ktir_device_mlir
-        # Asking for the symbol dump also needs host.so, which dbo-opt writes
-        # only with --kEmitHostsenLib.  Part of the cache key below, so an entry
-        # compiled without host.so is not served to a run that wants one.
+        # Asking for the symbol dump also needs the hostsen pipeline
+        # (-kEmitSpyreHostCode).  Part of the cache key below, so an entry
+        # compiled for the device is not served to a run that wants one.
         emit_hostsen_lib = _spyre_config.dump_symbols
         timeout = _backend_compile_timeout()
         use_cache = (
@@ -871,13 +871,13 @@ class SpyreAsyncCompile(AsyncCompile):
         cmd = ["dbo-opt", "--from-ktir"]
         if _spyre_config.ktir_device_mlir:
             cmd.append(f"--device={_spyre_config.ktir_device_mlir}")
-        # host.so is what the symbol dump is written next to; see
+        # The symbol dump needs the hostsen (HCC) pipeline; see
         # _run_backend_compiler.
-        if _spyre_config.dump_symbols:
-            cmd.append("--kEmitHostsenLib")
         cmd += [
             f"--export-dir={output_dir}",
-            "--kEmitSpyreCode",
+            "--kEmitSpyreHostCode"
+            if _spyre_config.dump_symbols
+            else "--kEmitSpyreCode",
             ktir_path,
         ]
 
